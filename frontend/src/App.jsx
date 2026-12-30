@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Microscope, Upload, Activity, AlertTriangle } from 'lucide-react';
+import { Microscope, Upload, Activity, AlertTriangle, Download } from 'lucide-react';
 import './styles.css';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8000';
@@ -13,6 +13,19 @@ function App() {
   const [error, setError] = useState('');
 
   const topPrediction = useMemo(() => result?.top3?.[0], [result]);
+
+  function downloadReport() {
+    if (!result) return;
+    const report = { source_file: file?.name || null, exported_at: new Date().toISOString(), ...result };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(file?.name || 'classification').replace(/\.[^.]+$/, '')}-report.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   function selectFile(nextFile) {
     setFile(nextFile);
@@ -85,6 +98,11 @@ function App() {
                 <div className="bar"><span style={{ width: `${item.confidence * 100}%` }} /></div>
               </div>
             ))}
+            {result && (
+              <button className="download-button" onClick={downloadReport}>
+                <Download size={18} /> Download report (JSON)
+              </button>
+            )}
           </section>
 
           <section className="panel heatmap-panel">
