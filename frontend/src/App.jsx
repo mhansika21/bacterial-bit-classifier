@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Microscope, Upload, Activity, AlertTriangle, Download } from 'lucide-react';
+import { Microscope, Upload, Activity, AlertTriangle, Download, LogOut } from 'lucide-react';
+import { downloadPdfReport } from './pdfReport';
+import AuthPage from './AuthPage';
 import './styles.css';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8000';
 
-function App() {
+function Dashboard({ session, onLogout }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
   const [result, setResult] = useState(null);
@@ -27,6 +29,16 @@ function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function exportPdf() {
+    if (!result) return;
+    setError('');
+    try {
+      await downloadPdfReport(result, file?.name);
+    } catch (err) {
+      setError('PDF download failed: ' + (err.message || 'Please try again.'));
+    }
+  }
+
   function selectFile(nextFile) {
     setFile(nextFile);
     setResult(null);
@@ -41,7 +53,11 @@ function App() {
     const form = new FormData();
     form.append('file', file);
     try {
-      const response = await fetch(`${API_BASE}/classify`, { method: 'POST', body: form });
+      const response = await fetch(`${API_BASE}/classify`, { method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}` },
+        body: form,
+      });
+      if (response.status === 401) return onLogout();
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Classification failed');
       setResult(data);
@@ -63,8 +79,22 @@ function App() {
               <p>Microscopy image classification with confidence scores and Grad-CAM preview</p>
             </div>
           </div>
-          <span className="mode">{result?.mode || 'demo'} mode</span>
+          <div className="account">
+            <span className="mode">{result?.mode || 'demo'} mode</span>
+            <span>{session.user.name}</span>
+            <button className="download-button" onClick={onLogout}><LogOut size={16} /> Log out</button>
+          </div>
         </div>
+        <section className="morphology-strip" aria-label="Bacterial shape illustrations">
+          <figure>
+            <img src={import.meta.env.BASE_URL + 'bacteria-bacilli.svg'} alt="Stylized rod-shaped bacteria" />
+            <figcaption>Rod-shaped bacteria</figcaption>
+          </figure>
+          <figure>
+            <img src={import.meta.env.BASE_URL + 'bacteria-cocci.svg'} alt="Stylized spherical bacteria" />
+            <figcaption>Spherical bacteria</figcaption>
+          </figure>
+        </section>
 
         <div className="grid">
           <section className="panel upload-panel">
@@ -99,9 +129,14 @@ function App() {
               </div>
             ))}
             {result && (
-              <button className="download-button" onClick={downloadReport}>
-                <Download size={18} /> Download report (JSON)
-              </button>
+              <div className="report-actions">
+                <button className="download-button" onClick={exportPdf}>
+                  <Download size={18} /> Download PDF report
+                </button>
+                <button className="download-button" onClick={downloadReport}>
+                  <Download size={18} /> Download JSON
+                </button>
+              </div>
             )}
           </section>
 
@@ -131,6 +166,42 @@ function App() {
       </section>
     </main>
   );
+}
+
+function App() {
+  const [session, setSession] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('session'));
+    } catch {
+      return null;
+    }
+  });
+
+  function saveSession(next) {
+    setSession(next);
+    if (next) localStorage.setItem('session', JSON.stringify(next));
+    else localStorage.removeItem('session');
+  }
+
+  // Drop a saved session that has expired or was revoked.
+  useEffect(() => {
+    if (!session) return;
+    fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${session.token}` } })
+      .then((response) => { if (response.status === 401) saveSession(null); })
+      .catch(() => {});
+  }, []);
+
+  function logout() {
+    fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.token}` },
+    }).catch(() => {});
+    saveSession(null);
+  }
+
+  return session
+    ? <Dashboard session={session} onLogout={logout} />
+    : <AuthPage apiBase={API_BASE} onLogin={saveSession} />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

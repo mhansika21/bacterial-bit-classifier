@@ -152,6 +152,50 @@ h1 {
   outline-offset: 2px;
 }
 
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.auth-card { width: min(100%, 420px); overflow: hidden; background: white; border: 1px solid #d7dee8; border-radius: 12px; }
+.auth-card img { display: block; width: 100%; }
+.auth-card form, .auth-card label { display: grid; gap: 8px; }
+.auth-card form { gap: 14px; padding: 24px; }
+.auth-card input { font: inherit; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.link-button { border: 0; background: none; color: #0f766e; font: inherit; font-weight: 700; cursor: pointer; }
+
+.morphology-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.morphology-strip figure {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 8px;
+  background: #083344;
+}
+
+.morphology-strip img { display: block; width: 100%; height: auto; }
+.morphology-strip figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #082f49dd;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .prediction {
   margin-bottom: 16px;
 }
@@ -228,4 +272,8 @@ dd {
   .panel {
     margin-bottom: 14px;
   }
+}
+
+@media (max-width: 480px) {
+  .morphology-strip { grid-template-columns: 1fr; gap: 8px; }
 }

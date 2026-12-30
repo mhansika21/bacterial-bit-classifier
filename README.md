@@ -2,10 +2,6 @@
 
 Complete mini-project prototype based on the supplied report: a BiT-style bacterial microscopy classifier with preprocessing, Grad-CAM visualization, FastAPI inference API, React frontend, taxonomy metadata, and tests.
 
-## Website preview
-
-![Website preview](website-preview.png)
-
 ## What is included
 
 - `backend/app`: Python application package
@@ -26,7 +22,7 @@ Complete mini-project prototype based on the supplied report: a BiT-style bacter
 ### Backend
 
 ```powershell
-cd outputs\bacterial-bit-classifier\backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -38,12 +34,21 @@ Open `http://127.0.0.1:8000/docs` for the API docs.
 ### Frontend
 
 ```powershell
-cd outputs\bacterial-bit-classifier\frontend
+cd frontend
 npm install
 npm run dev
 ```
 
 The frontend expects the backend at `http://127.0.0.1:8000`.
+
+## Accounts
+
+Sign up with a name, email and password (8+ characters), then log in to classify images.
+Accounts are stored in `backend/users.db` (created automatically) with scrypt password hashes.
+Sessions last 24 hours. Set `ALLOWED_ORIGINS` if the frontend runs on another address.
+There is no password reset or login rate limiting, so add those (and HTTPS) before hosting it publicly.
+
+After classification, you can download the report as PDF or JSON.
 
 ## Demo mode vs real model mode
 
@@ -72,7 +77,7 @@ C:/dataset/Staphylococcus_aureus/img001.jpg,Staphylococcus_aureus
 Then run:
 
 ```powershell
-cd outputs\bacterial-bit-classifier\backend
+cd backend
 python scripts/train.py --manifest C:\path\to\manifest.csv --data-root C:\path\to\images
 ```
 

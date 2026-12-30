@@ -1,8 +1,9 @@
 import os
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import auth
 from app.data.taxonomy import TaxonomyDB
 from app.inference.engine import InferenceEngine
 from app.inference.formatter import ResultFormatter
@@ -13,11 +14,13 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 app = FastAPI(title="BiT Bacterial Classifier", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+auth.init_db()
+app.include_router(auth.router)
 
 inference = InferenceEngine(checkpoint_path=os.getenv("MODEL_CHECKPOINT"))
 gradcam = GradCAMEngine()
@@ -44,7 +47,9 @@ def species_by_id(species_id: int) -> dict:
 
 
 @app.post("/classify")
-async def classify(file: UploadFile = File(...)) -> dict:
+async def classify(
+    file: UploadFile = File(...), user: dict = Depends(auth.current_user)
+) -> dict:
     payload = await file.read()
     if len(payload) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds 10MB limit")
